@@ -1,27 +1,26 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
-import 'package:task_maneger_project/ui/controllers/auth_controller.dart';
-import 'package:task_maneger_project/ui/screen/forget_password_pin_verifocation_screen.dart';
+import 'package:get/get.dart';
+import 'package:task_maneger_project/ui/controllers/email_verify_controller.dart';
 
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
 import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
 
-class ForgetPasswordVerifyScreen extends StatefulWidget {
-  const ForgetPasswordVerifyScreen({super.key});
+class ForgetPasswordEmailVerifyScreen extends StatefulWidget {
+  const ForgetPasswordEmailVerifyScreen({super.key});
 
   @override
-  State<ForgetPasswordVerifyScreen> createState() =>
-      _ForgetPasswordVerifyScreenState();
+  State<ForgetPasswordEmailVerifyScreen> createState() =>
+      _ForgetPasswordEmailVerifyScreenState();
 }
 
-class _ForgetPasswordVerifyScreenState
-    extends State<ForgetPasswordVerifyScreen> {
-  TextEditingController _emailTEControler = TextEditingController();
-  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _fromVerificationEmailProgress = false;
+class _ForgetPasswordEmailVerifyScreenState
+    extends State<ForgetPasswordEmailVerifyScreen> {
+  final TextEditingController _emailTEController = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final EmailVerifyController _emailVerifyController =
+      Get.find<EmailVerifyController>();
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +48,7 @@ class _ForgetPasswordVerifyScreenState
                 ),
                 const SizedBox(height: 24),
                 TextFormField(
-                  controller: _emailTEControler,
+                  controller: _emailTEController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(hintText: 'Email'),
                   validator: (String? value) {
@@ -64,13 +63,17 @@ class _ForgetPasswordVerifyScreenState
                   },
                 ),
                 const SizedBox(height: 16),
-                Visibility(
-                  visible: _fromVerificationEmailProgress==false,
-                  replacement: CentredCircleProgressIndicater(),
-                  child: ElevatedButton(
-                    onPressed: _ontapSubmit,
-                    child: const Icon(Icons.arrow_circle_right_outlined),
-                  ),
+                GetBuilder<EmailVerifyController>(
+                  builder: (controller) {
+                    return Visibility(
+                      visible: controller.emailVerifyInProgress == false,
+                      replacement: const CentredCircleProgressIndicater(),
+                      child: ElevatedButton(
+                        onPressed: _ontapSubmit,
+                        child: const Icon(Icons.arrow_circle_right_outlined),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 32),
                 Center(
@@ -110,26 +113,18 @@ class _ForgetPasswordVerifyScreenState
   }
 
   Future<void> _verificationEmailSubmit() async {
-    _fromVerificationEmailProgress = true;
-    setState(() {});
-    final email = _emailTEControler.text;
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.recoverVerifyEmail(email),
-    );
-    _fromVerificationEmailProgress = false;
-    setState(() {});
-    if (response.isSuccess) {
-      // await AuthController.setVerifyEamil(email);
-      Navigator.pushNamed(context, '/pinVerification',arguments: email);
+    final email = _emailTEController.text;
+    final bool isSuccess = await _emailVerifyController.emailVerify(email);
+
+    if (isSuccess) {
+      Get.toNamed('/pinVerifyScreen', arguments: email);
       ScaffoldMessage(context, 'Send Email SuccessFully!');
     } else {
-      ScaffoldMessage(context, response.errorMessage,true);
+      ScaffoldMessage(context, _emailVerifyController.errorMessage!, true);
     }
   }
 
   void _onTapSign() {
-    Navigator.pop(context);
+    Get.back();
   }
-
-
 }

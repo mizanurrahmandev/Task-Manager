@@ -55,7 +55,7 @@ class _MainButtomNavState extends State<MainButtomNav> {
           ),
           NavigationDestination(
             icon: Icon(Icons.cancel_outlined, color: Colors.red),
-            label: 'Cancel',
+            label: 'Canceled',
           ),
         ],
       ),

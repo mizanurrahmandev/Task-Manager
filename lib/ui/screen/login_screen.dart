@@ -1,14 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
-import 'package:task_maneger_project/ui/controllers/auth_controller.dart';
+import 'package:get/get.dart';
+import 'package:task_maneger_project/ui/controllers/login_controller.dart';
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
 
-import '../../data/model/login_model.dart';
-import '../widget/centred_circle_progress_indicater.dart' show CentredCircleProgressIndicater;
+import '../widget/centred_circle_progress_indicater.dart'
+    show CentredCircleProgressIndicater;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,12 +17,13 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  TextEditingController _emailController = TextEditingController();
-  TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
-  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final LoginController _loginController = Get.find<LoginController>();
+
   bool isTap = true;
-  bool _loginprogress = false;
 
   @override
   Widget build(BuildContext context) {
@@ -86,13 +86,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                Visibility(
-                  visible: _loginprogress == false,
-                  replacement: CentredCircleProgressIndicater(),
-                  child: ElevatedButton(
-                    onPressed: _onTapSignInBotton,
-                    child: Icon(Icons.arrow_circle_right_outlined),
-                  ),
+                GetBuilder<LoginController>(
+                  builder: (controller) {
+                    return Visibility(
+                      visible: controller.loginInProgress == false,
+                      replacement: CentredCircleProgressIndicater(),
+                      child: ElevatedButton(
+                        onPressed: _onTapSignInBotton,
+                        child: Icon(Icons.arrow_circle_right_outlined),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 32),
 
@@ -142,37 +146,23 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
-    _loginprogress = true;
-    setState(() {});
-    Map<String, dynamic> responseBody = {
-      "email": _emailController.text.trim(),
-      "password": _passwordController.text,
-    };
-    NetworkResponse response = await NetworkClient.postRequest(
-      url: ApiUrl.login,
-      body: responseBody,
+    final bool isSuccess = await _loginController.login(
+      _emailController.text.trim(),
+      _passwordController.text,
     );
-    _loginprogress = false;
-    setState(() {});
-    if (response.isSuccess) {
-      LoginModel _loginModel =LoginModel.fromJson(response.data!);
-      AuthController.saveUserInformation(_loginModel.token, _loginModel.userModel);
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/mainButtom',
-        (predicate) => false,
-      );
+    if (isSuccess) {
+      Get.offNamedUntil('/mainButtomNavScreen', (predicate) => false);
     } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+      ScaffoldMessage(context, _loginController.errorMessage!, true);
     }
   }
 
   void _onTapForget() {
-    Navigator.pushNamed(context, '/passwordVerify');
+    Get.toNamed('/emailVerifyScreen');
   }
 
   void _onTapSignUp(context) {
-    Navigator.pushNamed(context, '/register');
+    Get.toNamed('/registerScreen');
   }
 
   @override

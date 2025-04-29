@@ -1,19 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
-import 'package:task_maneger_project/ui/controllers/auth_controller.dart';
-
+import 'package:task_maneger_project/ui/controllers/pin_verify_controller.dart';
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
 import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
 
 class ForgetPasswordPinVerifocationScreen extends StatefulWidget {
-  const ForgetPasswordPinVerifocationScreen({super.key,});
-
-
-
+  const ForgetPasswordPinVerifocationScreen({super.key});
 
   @override
   State<ForgetPasswordPinVerifocationScreen> createState() =>
@@ -22,25 +17,12 @@ class ForgetPasswordPinVerifocationScreen extends StatefulWidget {
 
 class _ForgetPasswordPinVerifocationScreenState
     extends State<ForgetPasswordPinVerifocationScreen> {
-  String? email;
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final args = ModalRoute.of(context)!.settings.arguments;
-    email = args as String;
-  }
-  // arguments: {'email': email, 'otp': _otpTEController.text}
-  // @override
-  // void didChangeDependencies() {
-  //   super.didChangeDependencies();
-  //   final args = ModalRoute.of(context)!.settings.arguments;
-  //   emailAndOtp = args as Map<String, dynamic>;
-  // }
-
-
   final TextEditingController _pinTEController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _fromVerificationPinProgress = false;
+  final PinVerifyController _pinVerifyController =
+      Get.find<PinVerifyController>();
+
+  final email = Get.arguments;
 
   @override
   Widget build(BuildContext context) {
@@ -98,13 +80,17 @@ class _ForgetPasswordPinVerifocationScreenState
                   appContext: context,
                 ),
                 const SizedBox(height: 16),
-                Visibility(
-                  visible: _fromVerificationPinProgress == false,
-                  replacement: CentredCircleProgressIndicater(),
-                  child: ElevatedButton(
-                    onPressed: _onTapSubmit,
-                    child: const Text('Verify'),
-                  ),
+                GetBuilder<PinVerifyController>(
+                  builder: (controller) {
+                    return Visibility(
+                      visible: controller.pinVerifyInProgress == false,
+                      replacement: CentredCircleProgressIndicater(),
+                      child: ElevatedButton(
+                        onPressed: _onTapSubmit,
+                        child: const Text('Verify'),
+                      ),
+                    );
+                  },
                 ),
 
                 const SizedBox(height: 32),
@@ -139,36 +125,25 @@ class _ForgetPasswordPinVerifocationScreenState
   }
 
   void _onTapSubmit() {
-    if(_formKey.currentState!.validate()){
+    if (_formKey.currentState!.validate()) {
       _verifyPin();
     }
-
-
   }
 
   Future<void> _verifyPin() async {
-    _fromVerificationPinProgress = true;
-    setState(() {});
     final otp = _pinTEController.text;
-     // final String? email = await AuthController.getVerifyUser('EmailVerification');
-
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.recoverVerifyOtp(email!, otp),
-    );
-    _fromVerificationPinProgress = false;
-    setState(() {});
-    if(response.isSuccess){
-     // await AuthController.setVerifyOtp(otp);
-      Navigator.pushNamed(context, '/setPassword',arguments: {'email':email,'OTP':otp});
-    }else{
-
-      ScaffoldMessage(context,response.errorMessage,true );
+    final bool isSuccess = await _pinVerifyController.pinVerify(email!, otp);
+    if (isSuccess) {
+      Get.toNamed(
+        '/restPasswordScreen',
+        arguments: {'email': email, 'OTP': otp},
+      );
+    } else {
+      ScaffoldMessage(context, _pinVerifyController.errorMessage!, true);
     }
   }
 
   void _onTapSignIn() {
-    Navigator.pushNamed(context, '/login');
+    Get.toNamed('/loginScreen');
   }
-
-
 }

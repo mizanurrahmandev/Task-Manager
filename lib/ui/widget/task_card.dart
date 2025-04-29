@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:task_maneger_project/data/model/task_model.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
+import 'package:task_maneger_project/ui/controllers/delete_task_controller.dart';
+import 'package:task_maneger_project/ui/controllers/update_task_status_controller.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
 
 enum TaskStatus { sNew, progress, completed, cancel }
 
 class TaskCard extends StatefulWidget {
-   TaskCard({
+  TaskCard({
     super.key,
 
     required this.buttonName,
     required this.taskStatus,
     required this.taskModel,
     required this.refreshTask,
-     this.refreshStatus
+    this.refreshStatus,
   });
 
   final TaskModel taskModel;
@@ -24,12 +25,15 @@ class TaskCard extends StatefulWidget {
   final VoidCallback refreshTask;
   VoidCallback? refreshStatus;
 
-
   @override
   State<TaskCard> createState() => _TaskCardState();
 }
 
 class _TaskCardState extends State<TaskCard> {
+  final UpdateTaskStatusController _updateTaskStatusController =
+      Get.find<UpdateTaskStatusController>();
+  final DeleteTaskController _deleteTaskController =
+      Get.find<DeleteTaskController>();
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +54,7 @@ class _TaskCardState extends State<TaskCard> {
               widget.taskModel.description,
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            SizedBox(height: 10,),
+            SizedBox(height: 10),
             Text(
               DateFormat(
                 'yMMMMd',
@@ -73,14 +77,8 @@ class _TaskCardState extends State<TaskCard> {
                   side: BorderSide.none,
                 ),
                 const Spacer(),
-                IconButton(
-                  onPressed: _showDialogue,
-                  icon: Icon(Icons.edit),
-                ),
-                IconButton(
-                  onPressed: _deleteTask,
-                  icon: Icon(Icons.delete),
-                ),
+                IconButton(onPressed: _showDialogue, icon: Icon(Icons.edit)),
+                IconButton(onPressed: _deleteTask, icon: Icon(Icons.delete)),
               ],
             ),
           ],
@@ -164,38 +162,37 @@ class _TaskCardState extends State<TaskCard> {
   }
 
   void _popDialogue() {
-    Navigator.pop(context);
+    Get.back();
   }
 
   bool _isSelectedStatus(String status) => widget.taskModel.status == status;
 
   Future<void> _changeTaskStatus(String status) async {
-
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.updateTaskStatus(widget.taskModel.id, status),
+    final bool isSuccess = await _updateTaskStatusController.updateTaskStatus(
+      widget.taskModel.id,
+      status,
     );
 
-    if (response.isSuccess) {
+    if (isSuccess) {
       widget.refreshTask();
       widget.refreshStatus!();
       ScaffoldMessage(context, 'Status change successfully!');
     } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+      ScaffoldMessage(context, _updateTaskStatusController.errorMessage!, true);
     }
   }
 
   Future<void> _deleteTask() async {
-
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.deleteTask(widget.taskModel.id),
+    final bool isSuccess = await _deleteTaskController.deleteTask(
+      widget.taskModel.id,
     );
 
-    if (response.isSuccess) {
+    if (isSuccess) {
       widget.refreshTask();
       widget.refreshStatus!();
       ScaffoldMessage(context, 'Task deleted!');
     } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+      ScaffoldMessage(context, _deleteTaskController.errorMessage!, true);
     }
   }
 }

@@ -1,10 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:logger/logger.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
-import 'package:task_maneger_project/ui/controllers/auth_controller.dart';
+import 'package:get/get.dart';
+import 'package:task_maneger_project/ui/controllers/reset_password_controller.dart';
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
+import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
@@ -18,17 +17,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final TextEditingController _newPassTEController = TextEditingController();
   final TextEditingController _confirmnewPassTEController =
       TextEditingController();
-  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final ResetPasswordController _resetPasswordController =
+      Get.find<ResetPasswordController>();
   bool isTap = true;
-  Map<String, dynamic>? emailAndOtp;
 
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final args = ModalRoute.of(context)!.settings.arguments;
-    emailAndOtp = args as Map<String, dynamic>;
-  }
+  final Map<String, dynamic> emailAndOtp = Get.arguments;
 
   @override
   Widget build(BuildContext context) {
@@ -98,9 +92,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                ElevatedButton(
-                  onPressed: _onTapSubmit,
-                  child: const Text('Confirm'),
+                GetBuilder<ResetPasswordController>(
+                  builder: (controller) {
+                    return Visibility(
+                      visible: controller.resetPasswordInProgress == false,
+                      replacement: CentredCircleProgressIndicater(),
+                      child: ElevatedButton(
+                        onPressed: _onTapSubmit,
+                        child: const Text('Confirm'),
+                      ),
+                    );
+                  },
                 ),
 
                 const SizedBox(height: 32),
@@ -141,31 +143,21 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   Future<void> _passWordSubmited() async {
-    // final String? email = await AuthController.getVerifyUser(
-    //   'EmailVerification',
-    // );
-    // final String? otp = await AuthController.getVerifyUser('OtpVerification');
-
-    Map<String, dynamic> requestBody = {
-      "email": emailAndOtp!['email'],
-      "OTP": emailAndOtp!['OTP'],
-      "password": _newPassTEController.text,
-    };
-
-    NetworkResponse response = await NetworkClient.postRequest(
-      url: ApiUrl.recoverResetPassword,
-      body: requestBody,
+    final bool isSuccess = await _resetPasswordController.resetPassword(
+      emailAndOtp['email'],
+      emailAndOtp['OTP'],
+      _newPassTEController.text,
     );
-    if (response.isSuccess) {
-      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    if (isSuccess) {
+      Get.offNamedUntil('/loginScreen', (predicate) => false);
       ScaffoldMessage(context, 'Password reset successFully!!');
     } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+      ScaffoldMessage(context, _resetPasswordController.errorMessage!, true);
     }
   }
 
   void _onTapSignIn() {
-    Navigator.pushNamed(context, '/login');
+    Get.toNamed('/loginScreen');
   }
 
   @override

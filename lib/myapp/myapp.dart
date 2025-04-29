@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get/get_navigation/src/root/get_material_app.dart';
+import 'package:task_maneger_project/binder_controller.dart';
 import 'package:task_maneger_project/ui/screen/add_new_task_screen.dart';
 import 'package:task_maneger_project/ui/screen/forget_password_pin_verifocation_screen.dart';
-import 'package:task_maneger_project/ui/screen/forget_password_verify_screen.dart';
+import 'package:task_maneger_project/ui/screen/forget_password_email_verify_screen.dart';
 import 'package:task_maneger_project/ui/screen/login_screen.dart';
 import 'package:task_maneger_project/ui/screen/main_buttom_nav.dart';
-import 'package:task_maneger_project/ui/screen/new_task_screen.dart';
 import 'package:task_maneger_project/ui/screen/register_screen.dart';
 import 'package:task_maneger_project/ui/screen/reset_password_screen.dart';
 import 'package:task_maneger_project/ui/screen/splash_screen.dart';
@@ -16,9 +18,10 @@ class TaskManager extends StatelessWidget {
 static final GlobalKey<NavigatorState>navigatorKey=GlobalKey<NavigatorState>();
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return GetMaterialApp(
       navigatorKey: TaskManager.navigatorKey,
       debugShowCheckedModeBanner: false,
+      initialBinding: BinderController(),
       theme: ThemeData(
         colorSchemeSeed: Colors.green,
         inputDecorationTheme: InputDecorationTheme(
@@ -57,19 +60,17 @@ static final GlobalKey<NavigatorState>navigatorKey=GlobalKey<NavigatorState>();
 
 
       initialRoute: '/',
-      routes: {
-      '/':(context)=>const SplashScreen(),
-        '/login':(context)=>const LoginScreen(),
-        '/register':(context)=>const RegisterScreen(),
-        '/passwordVerify':(context)=>const ForgetPasswordVerifyScreen(),
-        '/pinVerification':(context)=>const ForgetPasswordPinVerifocationScreen(),
-        '/setPassword':(context)=>const ResetPasswordScreen(),
-        '/const ':(context)=>const MainButtomNav(),
-        '/addTask':(context)=>AddNewTaskScreen(),
-        '/updateProfile':(context)=>const UpdateProfileScreen(),
-
-
-      },
+      getPages: [
+        GetPage(name: '/', page:()=>const SplashScreen() ),
+        GetPage(name: '/loginScreen', page: ()=> LoginScreen()),
+        GetPage(name: '/registerScreen', page: ()=>const RegisterScreen()),
+        GetPage(name: '/emailVerifyScreen', page: ()=> const ForgetPasswordEmailVerifyScreen()),
+        GetPage(name: '/pinVerifyScreen', page: ()=>const ForgetPasswordPinVerifocationScreen()),
+        GetPage(name: '/restPasswordScreen', page: ()=>const ResetPasswordScreen()),
+        GetPage(name: '/mainButtomNavScreen', page: ()=> const MainButtomNav()),
+        GetPage(name: '/addTaskScreen', page: ()=> const AddNewTaskScreen()),
+        GetPage(name: '/updateProfileScreen', page: ()=>const UpdateProfileScreen())
+      ],
     );
   }
 }

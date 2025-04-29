@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:task_maneger_project/data/model/task_list_model.dart';
-import 'package:task_maneger_project/data/model/task_model.dart';
-import 'package:task_maneger_project/data/model/task_status_count_list_model.dart';
-import 'package:task_maneger_project/data/model/task_status_count_model.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
+import 'package:get/get.dart';
+import 'package:task_maneger_project/ui/controllers/count_task_controller.dart';
+import 'package:task_maneger_project/ui/controllers/status_by _all_task_controller.dart';
 import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
 import 'package:task_maneger_project/ui/widget/summary_card.dart';
@@ -18,10 +15,10 @@ class NewTaskScreen extends StatefulWidget {
 }
 
 class _NewTaskScreenState extends State<NewTaskScreen> {
-  bool _getTaskStatusCountInProgress = false;
-  bool _getNewTaskInProgress = false;
-  List<TaskStatusCountModel> _taskStatusCountList = [];
-  List<TaskModel> _taskList = [];
+  final StatusByAllTaskController _statusByAllTaskController =
+      Get.find<StatusByAllTaskController>();
+  final CountTaskController _countTaskController =
+      Get.find<CountTaskController>();
 
   @override
   void initState() {
@@ -38,24 +35,27 @@ class _NewTaskScreenState extends State<NewTaskScreen> {
           _buildSummaryCard(),
 
           Expanded(
-            child: Visibility(
-              visible: _getNewTaskInProgress==false,
-              replacement: const CentredCircleProgressIndicater(),
-              child: ListView.separated(
-                itemCount: _taskList.length,
-                itemBuilder: (context, index) {
-                  return TaskCard(
-                    buttonName: 'New Task',
-                    taskStatus: TaskStatus.sNew,
-                    taskModel: _taskList[index],
-                    refreshTask: _getAllNewTask,
-                    refreshStatus: _getTaskStatusCount,
-
-
-                  );
-                },
-                separatorBuilder: (context, index) => const SizedBox(height: 8),
-              ),
+            child: GetBuilder<StatusByAllTaskController>(
+              builder: (controller) {
+                return Visibility(
+                  visible: controller.getAllTaskInProgress == false,
+                  replacement: const CentredCircleProgressIndicater(),
+                  child: ListView.separated(
+                    itemCount: controller.allTaskList.length,
+                    itemBuilder: (context, index) {
+                      return TaskCard(
+                        buttonName: 'New Task',
+                        taskStatus: TaskStatus.sNew,
+                        taskModel: controller.allTaskList[index],
+                        refreshTask: _getAllNewTask,
+                        refreshStatus: _getTaskStatusCount,
+                      );
+                    },
+                    separatorBuilder:
+                        (context, index) => const SizedBox(height: 8),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -71,73 +71,52 @@ class _NewTaskScreenState extends State<NewTaskScreen> {
     return SingleChildScrollView(
       child: SizedBox(
         height: 105,
-        child: Visibility(
-          visible: _getTaskStatusCountInProgress == false,
-          replacement: const CentredCircleProgressIndicater(),
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _taskStatusCountList.length,
-            itemBuilder: (context, index) {
-              return SummaryCard(
-                title: _taskStatusCountList[index].status,
-                count: _taskStatusCountList[index].count,
-              );
-            },
-          ),
+        child: GetBuilder<CountTaskController>(
+          builder: (controller) {
+            return Visibility(
+              visible: controller.getAllTaskCountInProgress == false,
+              replacement: const CentredCircleProgressIndicater(),
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: controller.taskListCount.length,
+                itemBuilder: (context, index) {
+                  return SummaryCard(
+                    title: controller.taskListCount[index].status,
+                    count: controller.taskListCount[index].count,
+                  );
+                },
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-
-
-
-
-
   Future<void> _getTaskStatusCount() async {
-    _getTaskStatusCountInProgress = true;
-    setState(() {});
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.taskStatusCount,
-    );
-    if (response.isSuccess) {
-      TaskStatusCountListModel taskStatusCountListModel =
-          TaskStatusCountListModel.fromJson(response.data ?? {});
-      _taskStatusCountList = taskStatusCountListModel.statusList;
-      setState(() {});
-    } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+    final bool isSuccess = await _countTaskController.getTaskCount();
+    if (!isSuccess) {
+      ScaffoldMessage(context, _countTaskController.errorMessage!, true);
     }
-    _getTaskStatusCountInProgress = false;
-    setState(() {});
   }
 
   Future<void> _getAllNewTask() async {
-    _getNewTaskInProgress = true;
-    setState(() {});
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.listTaskByStatus('New'),
+    final bool isSuccess = await _statusByAllTaskController.getALlTaskByStats(
+      'New',
     );
-    if (response.isSuccess) {
-      TaskListModel taskListModel = TaskListModel.fromJson(response.data ?? {});
-      _taskList = taskListModel.taskList;
-
-    } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+    if (!isSuccess) {
+      ScaffoldMessage(context, _statusByAllTaskController.errorMessage!, true);
     }
-    _getNewTaskInProgress = false;
-    setState(() {});
   }
 
-
   void _onTapAddNewTask() {
-    Navigator.pushNamed(context, '/addTask',arguments: (){
-      _getAllNewTask();
-      _getTaskStatusCount();
-      setState(() {
-
-      });
-
-    });
+    Get.toNamed(
+      '/addTaskScreen',
+      arguments: () {
+        _getAllNewTask();
+        _getTaskStatusCount();
+        setState(() {});
+      },
+    );
   }
 }

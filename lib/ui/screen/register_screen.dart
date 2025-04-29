@@ -1,7 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:task_maneger_project/ui/controllers/register_controller.dart';
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
 import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
@@ -14,14 +15,14 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  TextEditingController _emailController = TextEditingController();
-  TextEditingController _fNameController = TextEditingController();
-  TextEditingController _lNameController = TextEditingController();
-  TextEditingController _mobileController = TextEditingController();
-  TextEditingController _passwordController = TextEditingController();
-  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _fNameController = TextEditingController();
+  final TextEditingController _lNameController = TextEditingController();
+  final TextEditingController _mobileController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final RegisterController _registerController = Get.find<RegisterController>();
   bool isTap = false;
-  bool _registerInProgress = false;
 
   @override
   Widget build(BuildContext context) {
@@ -134,14 +135,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  Visibility(
-                    visible: _registerInProgress == false,
-                    replacement: CentredCircleProgressIndicater(),
+                  GetBuilder<RegisterController>(
+                    builder: (controller) {
+                      return Visibility(
+                        visible: controller.registrationInProgress == false,
+                        replacement: CentredCircleProgressIndicater(),
 
-                    child: ElevatedButton(
-                      onPressed: _onTapsubmiteButton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
-                    ),
+                        child: ElevatedButton(
+                          onPressed: _onTapsubmiteButton,
+                          child: Icon(Icons.arrow_circle_right_outlined),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 32),
 
@@ -184,44 +189,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _register() async {
-    _registerInProgress = true;
-    setState(() {});
-    Map<String, dynamic> responseBody = {
-      "email": _emailController.text.trim(),
-      "firstName": _fNameController.text.trim(),
-      "lastName": _lNameController.text.trim(),
-      "mobile": _mobileController.text.trim(),
-      "password": _passwordController.text,
-    };
-    NetworkResponse response = await NetworkClient.postRequest(
-      url: ApiUrl.registration,
-      body: responseBody,
+    final bool isSuccess = await _registerController.register(
+      _emailController.text.trim(),
+      _fNameController.text.trim(),
+      _lNameController.text.trim(),
+      _mobileController.text.trim(),
+      _passwordController.text,
     );
-    _registerInProgress = false;
-    setState(() {});
-    if (response.isSuccess) {
+    if (isSuccess) {
       ScaffoldMessage(context, 'Registration successful!!');
       _felidClear();
-      Navigator.pushNamed(context, '/login');
-
+      Get.toNamed('/loginScreen');
     } else {
-      ScaffoldMessage(context, response.errorMessage,true);
-
+      ScaffoldMessage(context, _registerController.errorMessage!, true);
     }
   }
 
   void _onTapSingIn() {
-    Navigator.pop(context);
+    Get.back();
   }
 
-  void _felidClear(){
+  void _felidClear() {
     _emailController.clear();
     _fNameController.clear();
     _lNameController.clear();
     _mobileController.clear();
     _passwordController.clear();
-
-
   }
 
   @override

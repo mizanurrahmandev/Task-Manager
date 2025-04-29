@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
 import 'package:task_maneger_project/ui/controllers/auth_controller.dart';
 import 'package:task_maneger_project/ui/utils/assets_paths.dart';
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
@@ -19,13 +21,14 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _moveToNextScreen() async {
-
     final bool isLoggedIn = await AuthController.checkedIfUserLoggedIn();
 
-
     await Future.delayed(Duration(seconds: 2));
-    isLoggedIn? Navigator.pushNamedAndRemoveUntil(context, '/mainButtom' ,(route) => false,): Navigator.pushNamedAndRemoveUntil(context, '/login',(route) => false,);
+    isLoggedIn
+        ?Get.offNamedUntil('/mainButtomNavScreen', (predicate)=>false)
+        : Get.offNamedUntil('/loginScreen', (predicate)=>false);
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -35,5 +38,3 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 }
-
-

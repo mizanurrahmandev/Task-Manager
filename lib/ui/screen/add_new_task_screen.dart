@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
+import 'package:get/get.dart';
+import 'package:task_maneger_project/ui/controllers/add_new_task_controller.dart';
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
 import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
@@ -18,17 +18,10 @@ class _AddNewTaskScreenState extends State<AddNewTaskScreen> {
   final TextEditingController _descriptionTEController =
       TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _fromAddTaskInProgress = false;
+  final AddNewTaskController _addNewTaskController =
+      Get.find<AddNewTaskController>();
 
-
-  VoidCallback? updateTaskAndCount;
-  @override
-  void didChangeDependencies() {
-
-    super.didChangeDependencies();
-    final args=ModalRoute.settingsOf(context)?.arguments;
-    updateTaskAndCount=args as VoidCallback?;
-  }
+  VoidCallback updateTaskAndCount=Get.arguments;
 
   @override
   Widget build(BuildContext context) {
@@ -80,13 +73,17 @@ class _AddNewTaskScreenState extends State<AddNewTaskScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  Visibility(
-                    visible: _fromAddTaskInProgress == false,
-                    replacement: const CentredCircleProgressIndicater(),
-                    child: ElevatedButton(
-                      onPressed: _onTapSubmitButton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
-                    ),
+                  GetBuilder<AddNewTaskController>(
+                    builder: (controller) {
+                      return Visibility(
+                        visible: controller.addNewTaskInProgress == false,
+                        replacement: const CentredCircleProgressIndicater(),
+                        child: ElevatedButton(
+                          onPressed: _onTapSubmitButton,
+                          child: Icon(Icons.arrow_circle_right_outlined),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -99,46 +96,33 @@ class _AddNewTaskScreenState extends State<AddNewTaskScreen> {
 
   void _onTapSubmitButton() {
     if (_formKey.currentState!.validate()) {
-      _submitTask();
+      _addNewTask();
     }
   }
 
-  Future<void> _submitTask() async {
-    _fromAddTaskInProgress = true;
-    setState(() {});
-    Map<String, dynamic> requestBody = {
-      "title": _titleTEController.text.trim(),
-      "description": _descriptionTEController.text.trim(),
-      "status": "New",
-    };
-    NetworkResponse response = await NetworkClient.postRequest(
-      url: ApiUrl.createTask,
-      body: requestBody,
+  Future<void> _addNewTask() async {
+    final bool isSuccess = await _addNewTaskController.addNewTask(
+      _titleTEController.text.trim(),
+      _descriptionTEController.text.trim(),
     );
-    _fromAddTaskInProgress = false;
-    setState(() {});
-    if(response.isSuccess){
-      // Navigator.pushNamedAndRemoveUntil(context, '/mainButtom',(route) => false,);
-      updateTaskAndCount!();
+    if (isSuccess) {
+      updateTaskAndCount();
       ScaffoldMessage(context, 'Task added successfully!');
       _clearController();
-
-    }else{
-
-      ScaffoldMessage(context, response.errorMessage,true);
+    } else {
+      ScaffoldMessage(context, _addNewTaskController.errorMessage!, true);
     }
-
   }
-  void _clearController(){
+
+  void _clearController() {
     _titleTEController.clear();
     _descriptionTEController.clear();
-
   }
+
   @override
   void dispose() {
     _titleTEController.dispose();
     _descriptionTEController.dispose();
     super.dispose();
   }
-
 }

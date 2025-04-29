@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:task_maneger_project/data/model/task_list_model.dart';
-import 'package:task_maneger_project/data/model/task_model.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
+import 'package:get/get.dart';
 import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
 import 'package:task_maneger_project/ui/widget/task_card.dart';
+
+import '../controllers/status_by _all_task_controller.dart';
 
 class CompletedTaskScreen extends StatefulWidget {
   const CompletedTaskScreen({super.key});
@@ -16,8 +14,8 @@ class CompletedTaskScreen extends StatefulWidget {
 }
 
 class _CompletedTaskScreenState extends State<CompletedTaskScreen> {
-  List<TaskModel> _taskList = [];
-  bool _completedTaskInProgress = false;
+  final StatusByAllTaskController _statusByAllTaskController =
+      Get.find<StatusByAllTaskController>();
 
   @override
   void initState() {
@@ -29,39 +27,40 @@ class _CompletedTaskScreenState extends State<CompletedTaskScreen> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8),
-      child: Visibility(
-        visible: _completedTaskInProgress == false,
-        replacement: const CentredCircleProgressIndicater(),
-        child: ListView.separated(
-          itemCount: _taskList.length,
-          itemBuilder: (context, index) {
-            return TaskCard(
-              buttonName: 'Completed',
-              taskStatus: TaskStatus.completed,
-              taskModel: _taskList[index],
-              refreshTask: _getCompletedTask,
-
-            );
-          },
-          separatorBuilder: (context, index) => const SizedBox(height: 8),
-        ),
+      child: Builder(
+        builder: (context) {
+          return GetBuilder<StatusByAllTaskController>(
+            builder: (controller) {
+              return Visibility(
+                visible: controller.getAllTaskInProgress == false,
+                replacement: const CentredCircleProgressIndicater(),
+                child: ListView.separated(
+                  itemCount: controller.allTaskList.length,
+                  itemBuilder: (context, index) {
+                    return TaskCard(
+                      buttonName: 'Completed',
+                      taskStatus: TaskStatus.completed,
+                      taskModel: controller.allTaskList[index],
+                      refreshTask: _getCompletedTask,
+                    );
+                  },
+                  separatorBuilder:
+                      (context, index) => const SizedBox(height: 8),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
 
   Future<void> _getCompletedTask() async {
-    _completedTaskInProgress = true;
-    setState(() {});
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.listTaskByStatus('Completed'),
+    final bool isSuccess = await _statusByAllTaskController.getALlTaskByStats(
+      'Completed',
     );
-    if (response.isSuccess) {
-      TaskListModel taskListModel = TaskListModel.fromJson(response.data ?? {});
-      _taskList = taskListModel.taskList;
-    } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+    if (!isSuccess) {
+      ScaffoldMessage(context, _statusByAllTaskController.errorMessage!, true);
     }
-    _completedTaskInProgress = false;
-    setState(() {});
   }
 }

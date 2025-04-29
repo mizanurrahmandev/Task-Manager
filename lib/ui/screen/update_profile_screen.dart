@@ -1,10 +1,9 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:task_maneger_project/data/model/update_profile_details_model.dart';
-import 'package:task_maneger_project/data/service/network_client.dart';
-import 'package:task_maneger_project/data/service/utils/api_url.dart';
 import 'package:task_maneger_project/ui/controllers/auth_controller.dart';
+import 'package:task_maneger_project/ui/controllers/profile_details_update_controller.dart';
+import 'package:task_maneger_project/ui/controllers/update_profile_controller.dart';
 import 'package:task_maneger_project/ui/widget/background_screen.dart';
 import 'package:task_maneger_project/ui/widget/centred_circle_progress_indicater.dart';
 import 'package:task_maneger_project/ui/widget/snack_bar_massege.dart';
@@ -27,19 +26,14 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   final TextEditingController _passwordTEController = TextEditingController();
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _fromProfileUpdate = false;
+  final UpdateProfileController _updateProfileController =
+      Get.find<UpdateProfileController>();
+  final ProfileDetailsUpdateController _profileDetailsUpdateController =
+      Get.find<ProfileDetailsUpdateController>();
 
   ImagePicker _imagePicker = ImagePicker();
-  XFile? _pickedImage;
 
-  VoidCallback? onUpdateAppbar;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final args = ModalRoute.settingsOf(context)?.arguments;
-    onUpdateAppbar = args as VoidCallback?;
-  }
+  VoidCallback? onUpdateAppbar=Get.arguments;
 
   @override
   void initState() {
@@ -141,13 +135,17 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                     // },
                   ),
                   const SizedBox(height: 16),
-                  Visibility(
-                    visible: _fromProfileUpdate == false,
-                    replacement: const CentredCircleProgressIndicater(),
-                    child: ElevatedButton(
-                      onPressed: _onTapSubmitBotton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
-                    ),
+                  GetBuilder<UpdateProfileController>(
+                    builder: (controller) {
+                      return Visibility(
+                        visible: controller.profileUpdateInProgress == false,
+                        replacement: const CentredCircleProgressIndicater(),
+                        child: ElevatedButton(
+                          onPressed: _onTapSubmitBotton,
+                          child: Icon(Icons.arrow_circle_right_outlined),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -166,66 +164,33 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   }
 
   Future<void> _updateProfile() async {
-    _fromProfileUpdate = true;
-    setState(() {});
-
-    Map<String, dynamic> requestBody = {
-      "email": _emailTEController.text.trim(),
-      "firstName": _fNameTEController.text.trim(),
-      "lastName": _lNameTEController.text.trim(),
-      "mobile": _mobileTEController.text.trim(),
-    };
-    if (_passwordTEController.text.isNotEmpty) {
-      requestBody['password'] = _passwordTEController.text;
-    }
-    if (_pickedImage != null) {
-      List<int> imageBytes = await _pickedImage!.readAsBytes();
-      String encodedImage = base64Encode(imageBytes);
-      requestBody['photo'] = encodedImage;
-    }
-
-    NetworkResponse response = await NetworkClient.postRequest(
-      url: ApiUrl.profileUpdate,
-      body: requestBody,
+    final bool isSuccess = await _updateProfileController.updateProfile(
+      _emailTEController.text.trim(),
+      _fNameTEController.text.trim(),
+      _lNameTEController.text.trim(),
+      _mobileTEController.text.trim(),
+      _passwordTEController.text,
     );
-    _fromProfileUpdate = false;
-    setState(() {});
-    if (response.isSuccess || response.statusCode == 200) {
+    if (isSuccess) {
       await _profileDetailUpdate();
       setState(() {});
       ScaffoldMessage(context, 'Profile Updated Successfully!');
     } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+      ScaffoldMessage(context, _updateProfileController.errorMessage!, true);
     }
   }
 
   Future<void> _profileDetailUpdate() async {
-    NetworkResponse response = await NetworkClient.getRequest(
-      url: ApiUrl.profileDetails,
-    );
-    if (response.isSuccess || response.statusCode == 200) {
-      UpdateProfileDetailsModel updateProfileDetailsModel =
-          UpdateProfileDetailsModel.fromJson(response.data!);
-      Map<String, dynamic> profileData = {
-        "_id": updateProfileDetailsModel.data.id,
-        "email": updateProfileDetailsModel.data.email,
-        "firstName": updateProfileDetailsModel.data.firstName,
-        "lastName": updateProfileDetailsModel.data.lastName,
-        "mobile": updateProfileDetailsModel.data.mobile,
-        "password": updateProfileDetailsModel.data.password,
-        "createdDate": updateProfileDetailsModel.data.createdDate,
-        "photo": updateProfileDetailsModel.data.photo,
-      };
-
-      UserModel userModel = UserModel.fromJson(profileData);
-      await AuthController.saveUserInformation(
-        AuthController.token!,
-        userModel,
-      );
-      await AuthController.getUserInformation();
+    final bool isSuccess =
+        await _profileDetailsUpdateController.profileDetailsUpdate();
+    if (isSuccess) {
       onUpdateAppbar!();
     } else {
-      ScaffoldMessage(context, response.errorMessage, true);
+      ScaffoldMessage(
+        context,
+        _profileDetailsUpdateController.errorMessage!,
+        true,
+      );
     }
   }
 
@@ -254,7 +219,12 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
               child: Text('Photo', style: TextStyle(color: Colors.white)),
             ),
             const SizedBox(width: 8),
-            Expanded(child: Text(_pickedImage?.name ?? 'Select your Photo')),
+            Expanded(
+              child: Text(
+                _updateProfileController.pickedImage?.name ??
+                    'Select your Photo',
+              ),
+            ),
           ],
         ),
       ),
@@ -264,7 +234,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   Future<void> _onTapPhotoPickerInCamera() async {
     XFile? image = await _imagePicker.pickImage(source: ImageSource.camera);
     if (image != null) {
-      _pickedImage = image;
+      _updateProfileController.image = image;
       setState(() {});
     }
   }
@@ -272,7 +242,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   Future<void> _onTapPhotoPickerInGallery() async {
     XFile? image = await _imagePicker.pickImage(source: ImageSource.gallery);
     if (image != null) {
-      _imagePicker = image as ImagePicker;
+      _updateProfileController.image = image;
       setState(() {});
     }
   }
@@ -319,7 +289,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   }
 
   void _navigatorPop() {
-    Navigator.pop(context);
+    Get.back();
   }
 
   @override

@@ -38,13 +38,6 @@ class AuthController {
     token = accessToken;
   }
 
-  static Future<void>saveUserData(UserModel user)async{
-    SharedPreferences sharedPreferences =await SharedPreferences.getInstance();
-    sharedPreferences.setString(_userDataKey, jsonEncode(user.toJson()));
-    userModel =user;
-
-
-  }
 
   static Future<bool>checkedIfUserLoggedIn() async{
     SharedPreferences sharedPreferences= await SharedPreferences.getInstance();
